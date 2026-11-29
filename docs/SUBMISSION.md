@@ -112,9 +112,10 @@ that are mined transactions (two vendor-cap refusals, the chain's own per-call
 limit, a vendor daily-cap refusal, four `InvoiceAlreadyPaid` duplications, a
 tampered invoice stopped before the chain); one owner-approved
 exception that settled; a PQ-signed cap change; a revocation after which the
-chain answers `linked key is unbound or revoked`; and a Q-Day check where the
+chain answers `linked key is unbound or revoked`; and a Q-Day attempt where the
 owner's classical key submits a `setTreasuryCap` with a forged PQ signature —
-mined, reverted, policy unchanged. `python verify.py` re-checks 45 of these
+mined at block 10987003 (450,000 gas), reverted `BadPqcSignature`, policy
+unchanged, and re-checked by name on every run. `python verify.py` re-checks 47 of these
 facts read-only with no keys, and `docs/JUDGES.md` is the five-minute tour.
 
 **Why this is AI-native.** The build itself used an AI workflow (documented in
