@@ -1,8 +1,10 @@
 name: daily-verify
 
 # Every day, from a machine we do not control:
-#   1. the Foundry suites (51 tests, 13 invariants) against the contract source,
-#   2. the read-only re-check of the live testnet deployment (verify.py, 40 checks).
+#   1. the Foundry suites (58 tests, 15 invariants) against the contract source,
+#   2. the read-only re-check of the live testnet deployment (verify.py, 47 checks),
+#   3. the three Node suites the browser surfaces ship (42 checks: the lab's module
+#      in Node, ML-DSA-87 against a second implementation, the wallet-adapter path).
 #
 # No secret is configured for this workflow and none is needed. verify.py holds
 # no key: it reads public endpoints, reproduces the refusals with eth_call and
@@ -19,6 +21,10 @@ on:
       - "verify.py"
       - "demo/**"
       - "requirements.txt"
+      - "scripts/**"
+      - "web/**"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/daily-verify.yml"
 
 permissions:
@@ -47,7 +53,7 @@ jobs:
       - name: Install forge-std, since lib/ is git-ignored
         run: forge install foundry-rs/forge-std --no-git || true
 
-      - name: forge test (51 tests, 13 invariants)
+      - name: forge test (58 tests, 15 invariants)
         run: forge test -vv
 
       - name: Coverage (lines, statements, branches, functions)
@@ -71,5 +77,20 @@ jobs:
       - name: Re-check the deployment (read-only, no keys)
         run: python verify.py
 
-      - name: Re-check the browser surfaces' module (no key, eth_call only)
-        run: node scripts/test_web.mjs
+  node:
+    name: Node — lab module, ML-DSA-87, wallet adapter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install the three kits the tests import
+        run: npm ci
+
+      - name: npm test — 42 checks (19 lab, 9 ML-DSA-87, 14 wallet adapter)
+        run: npm test
