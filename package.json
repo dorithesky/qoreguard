@@ -1,17 +1,23 @@
 {
   "name": "qoreguard-web",
   "private": true,
-  "version": "1.1.0",
-  "description": "Static browser surfaces for QoreGuard: the attack lab and the QoreX signing console. No server, no key.",
+  "version": "1.2.0",
+  "description": "Static browser surfaces for QoreGuard: the attack lab, the QoreX signing console and the owner's own Keplr/Leap console. No server, no stored key.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
-    "build": "python scripts/build_web.py",
-    "test": "node scripts/test_web.mjs"
+    "build": "python scripts/build_web.py && npm run build:owner",
+    "build:owner": "esbuild web/owner/owner-console.js --bundle --format=esm --target=es2022 --minify --external:crypto --outfile=web/vendor/owner-wallet.js",
+    "test": "node scripts/test_web.mjs && node scripts/test_pqc_local.mjs && node scripts/test_owner_wallet.mjs"
   },
   "dependencies": {
+    "@cosmjs/crypto": "^0.32.4",
+    "@cosmjs/proto-signing": "^0.32.4",
+    "@cosmjs/stargate": "^0.32.4",
+    "@qorechain/pqc": "0.2.3",
     "@qorechain/qoresign": "0.2.0",
-    "@qorechain/qorex-types": "0.1.0"
+    "@qorechain/qorex-types": "0.1.0",
+    "@qorechain/wallet-adapter": "0.6.0"
   },
   "devDependencies": {
     "esbuild": "^0.24.0"

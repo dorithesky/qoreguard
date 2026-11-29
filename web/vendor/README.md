@@ -18,5 +18,15 @@ Rebuild it with:
 `hasCapability`), which `web/qorex.html` uses to find the wallet and read the
 account.
 
-Both bundles are byte-for-byte what `package.json` pins; `scripts/build_web.py`
-does not modify them.
+`owner-wallet.js` is `web/owner/owner-console.js` bundled with
+`@qorechain/wallet-adapter` 0.6.0 and `@qorechain/pqc` 0.2.3, so the owner's
+console is one static page with no package install:
+
+    npm run build:owner
+
+`crypto` is left external on purpose: the adapter reaches for it only as a Node
+fallback (`await import('crypto')` inside a try), and the page runs the browser
+path.
+
+All bundles are byte-for-byte what `package.json` pins; `scripts/build_web.py`
+only embeds the chain data into the pages and does not modify these files.

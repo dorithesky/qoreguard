@@ -1,14 +1,47 @@
 # QoreGuard — a treasury agent whose limits are enforced by a post-quantum chain
 
-**Build Before Q-Day · Post-Quantum AI Agents track · QoreChain testnet `qorechain-diana`**
+**Build Before Q-Day · Post-Quantum AI Agents · QoreChain testnet `qorechain-diana`** ·
+[`/p/qoreguard`](https://build.qorechain.io/p/qoreguard)
+
+**The Q-Day attack on this project is a mined transaction, not a diagram.** The
+owner's classical (ECDSA) key — the key a quantum computer would recover — sends
+`setTreasuryCap` with a forged ML-DSA-87 signature; the chain mines it (block
+10987003, 450,000 gas), the contract reverts `BadPqcSignature`, and the treasury
+cap is still 1.5 QOR ([`0x7958E2EB…`](https://explore.qore.network/tx/0x7958e2eb233ba882189cf611cfe210563f76be1e9e03f2dd19a9bb1888da3233),
+re-checked on every run of `verify.py`).
+
+**Around that one transaction:** one invoice pays once across both lanes (four
+`InvoiceAlreadyPaid` reverts, also mined), 9 refusals that are transactions
+rather than claims, 12 vendor invoices verified offline against their vendors'
+own ed25519 keys (a tampered copy is refused), 7 QOR payments and 2 fUSD
+invoices settled, **58 Foundry tests** and **15 invariants** over a 9-action
+handler, and **47 read-only checks** a judge reruns with no key
+(`python verify.py`, ~60 s). A Node suite re-verifies the owner's ML-DSA-87
+signature with a *second, independent* implementation — the `qorechain-pqc` kit
+(`@qorechain/pqc`) — and drives the owner's wallet path through
+`@qorechain/wallet-adapter`.
+
+### Category requirements (Post-Quantum AI Agents) — where each one lives
+
+| Requirement (prize page) | Implementation | Evidence |
+| --- | --- | --- |
+| **Scoped EVM window** | four `MsgOpenEVMWindow` messages, each open for a fixed block count; the payment window admits **one target, the treasury contract, and nothing else** | `demo/guard.json` → `deploy/setup/caps/pay.window` (targets, expiry height); chain reads in `python -m qoreguard.cli status` |
+| **Transaction, value, duration and target limits** | the account's spending rule: ≤0.6 QOR per tx, ≤1.5 QOR per day, denoms `uqor` + `fUSD`, `allowed_evm_calls = pay(), payWithApproval()`; the windows add a **duration** in blocks (400 for the policy window, 600 for the payment run), a transaction count and a value budget | the rule on chain (`demo/guard.json` → `link.rule`); window fields on chain; `web/owner.html` shows the three bounds it signs before anything is signed |
+| **Smart-account spending rules** | the agent is an authenticator (a linked ed25519 key) with `send` + `evm` only: no deploy, no admin, no plain transfer, revocable in one transaction | `verify.py` — "the chain's rule names exactly the two functions the agent may call", plus the revoked-key refusal among the 9 mined refusals |
+| **Authenticated messaging** | every vendor invoice is ed25519-signed and verified **before** a transaction exists; each payment's on-chain memo commits to the agent's signed intent (`qg:v1:<sha256>`); the owner's over-cap approval is a **Sign-In-With-QoreChain** message verified with `verify_siwq(require_pq=True)` against the on-chain ML-DSA-87 key | `verify.py` — "every invoice is signed by its vendor, and the tampered one is refused" (INV-1008), "every journaled payment is on chain with its intent commitment", "the owner's Sign-In-With-QoreChain approval verifies"; `demo/p1.json` |
+
+> **Name note.** Three entries in this track are called QoreGuard. This is the
+> treasury agent in `dorithesky/qoreguard` (`/p/qoreguard`): the mined Q-Day
+> transaction above, 58 Foundry tests, 47 read-only checks, contract
+> `0x3e9f072f…20a4a`. The other two are `/p/qoreguard-2` and
+> `/p/qoreguard-quantum-pass`; they share neither this repository nor this
+> deployment.
 
 An AI agent pays an owner's recurring bills. It holds no funds and cannot raise
 its own limits: the chain enforces what it may spend and which contracts it may
 touch, and a Solidity policy contract enforces who may be paid and how much. Any
 change to that policy needs a **fresh ML-DSA-87 signature from the owner**,
-verified on chain by the `pqcVerify` precompile (`0x…0a01`). An attacker who
-holds the owner's classical (ECDSA) key — the key a quantum computer would
-recover — still cannot add a payee or raise a cap.
+verified on chain by the `pqcVerify` precompile (`0x…0a01`).
 
 That is the Q-Day story told in the one category where it matters most: an agent
 with a wallet. Around that core sit three more rails, all on the same testnet
@@ -16,10 +49,25 @@ account: invoices archived **encrypted to the owner's ML-KEM-1024 key**
 (QoreSeal), over-cap payments approved by the owner as a **Sign-In-With-QoreChain
 signature** verified against the on-chain ML-DSA-87 key (QoreSign), and a
 **stablecoin invoice settled in fUSD** by the same agent under the same spending
-rule (test tokens). `python verify.py` re-checks all of it read-only: **45 checks,
-no keys, no writes**. Two static pages let a judge press the refusals in a
-browser with no wallet: [`web/lab.html`](https://dorithesky.github.io/qoreguard/web/lab.html)
-and the [`QoreX signing console`](https://dorithesky.github.io/qoreguard/web/qorex.html).
+rule (test tokens). `python verify.py` re-checks all of it read-only: **47
+checks, no keys, no writes**. Three static pages let a judge press the refusals
+in a browser with no wallet — [`web/lab.html`](https://dorithesky.github.io/qoreguard/web/lab.html),
+the [`QoreX signing console`](https://dorithesky.github.io/qoreguard/web/qorex.html) —
+and the owner's own [`Keplr/Leap console`](https://dorithesky.github.io/qoreguard/web/owner.html)
+signs a policy change with the owner's ML-DSA-87 key through the wallet adapter.
+
+### The kits this build uses
+
+| Kit | Where | What it does here |
+| --- | --- | --- |
+| **QoreChain SDK** (`qorechain-sdk`) | `agent/qoreguard/chain.py`, `evm.py` | accounts, hybrid v2 sign-bytes, authenticator lane, messages |
+| **QoreSeal** (`qorechain-qoreseal`) | `agent/qoreguard/sealing.py` | ML-KEM-1024 envelopes for the invoice archive; only the digest goes on chain |
+| **QoreSign** (`qorechain-qoresign`) | `agent/qoreguard/approvals.py`, `scripts/qorex_console.py` | SIWQ owner approvals, verified with `require_pq=True` |
+| **MCP + qore CLI** (`qorechain-mcp`) | `agent/qoreguard/mcpread.py` | the read side of the agent: treasury, account and tx lookups over MCP, none of them writable |
+| **QoreScan** (`qorescan`) | `docs/cbom.json`, `DORA-REPORT.md`, `NIS2-REPORT.md` | CycloneDX 1.6 CBOM of this chart + contract, DORA/NIS2 mappings |
+| **QoreX integrations** (`@qorechain/qorex-types`) | `web/qorex.html` | wallet detection, on-chain key status, the wallet's own refusal reported verbatim |
+| **qorechain-pqc** (`@qorechain/pqc`) | `scripts/test_pqc_local.mjs`, `web/owner/owner-console.js` | a **second implementation** of ML-DSA-87 (FIPS 204) that re-verifies the owner's on-chain signature over the same bytes, and refuses a changed byte or another chain id |
+| **Wallet adapter** (`@qorechain/wallet-adapter`) | `web/owner/owner-console.js`, `scripts/test_owner_wallet.mjs` | Keplr/Leap signs the classical half; the adapter bakes the ML-DSA-87 extension into the body — the owner's policy change without a wallet-side change |
 
 ```
                        ┌──────────────────────────────────────────────┐
@@ -98,10 +146,12 @@ without credentials — and none of those tools can write.
 | --- | --- | --- |
 | [`web/lab.html`](https://dorithesky.github.io/qoreguard/web/lab.html) | eight refusal experiments, each an `eth_call` from the page: over-cap, unknown vendor, forged ML-DSA-87 signature, memo ≠ value, stale approval nonce, a non-owner sender, a one-byte signature, **an invoice that is already settled** | the page holds **no key**; the revert comes back from the deployed contract, decoded by selector |
 | [`web/qorex.html`](https://dorithesky.github.io/qoreguard/web/qorex.html) | detects QoreX with `@qorechain/qorex-types`, reads the account and its on-chain ML-DSA-87 status with `native.getKey`, asks the wallet to sign, and verifies any signature with `verifyMessageWithChain` | the key is read from the `pqcKeyStatus` precompile (`0x…0a02`) that the contract itself calls; one changed byte is refused; and the wallet's refusal of `signArbitrary` is reported verbatim rather than papered over |
+| [`web/owner.html`](https://dorithesky.github.io/qoreguard/web/owner.html) | the owner connects Keplr/Leap, types their recovery code, and signs a **400-block, 1-transaction, 0.1 QOR window** as a PQC hybrid transaction | the page never holds the classical key, stores no recovery code, and shows the three bounds before anything is signed; `scripts/test_owner_wallet.mjs` decodes the transaction it builds and verifies the ML-DSA-87 half and the classical half |
 
-Neither page can sign, so neither can move money. They exist to make the
-refusals and the post-quantum check something a reviewer can watch rather than
-read.
+The first two pages hold no key and cannot sign, so they cannot move money; they
+exist to make the refusals and the post-quantum check something a reviewer can
+watch rather than read. The third is the owner's own signing surface and can only
+sign what the owner presses, with a key derived in the tab.
 
 ## Inventory and regulation
 
@@ -139,7 +189,7 @@ reports cite the same CBOM serial and list the same algorithms.
 ## Repository layout
 
 ```
-verify.py             read-only re-check of everything below (45 checks, no keys)
+verify.py             read-only re-check of everything below (47 checks, no keys)
 contracts/            Foundry project: treasury, mocks, 58 tests (15 invariants)
 agent/qoreguard/      chain, evm, treasury ABI, planner, agent, CLI,
                       sealing (QoreSeal), approvals (QoreSign/SIWQ), mcpread (MCP)
@@ -147,8 +197,11 @@ demo/                 mandate, signed invoices, journal, p1.json, sealed/ envelo
                       qorex-console.json (the signature the console verifies)
 scripts/              key bootstrap, invoice signing, demo runners, dashboard,
                       mutate.py (mutation testing), record_tests.py (Foundry evidence),
-                      build_web.py (the two pages), test_web.mjs (their module in Node)
-web/                  dashboard, attack lab, QoreX console (static, no server, no key)
+                      build_web.py (the three pages), test_web.mjs (their module in Node),
+                      test_pqc_local.mjs (ML-DSA-87, second implementation),
+                      test_owner_wallet.mjs (the wallet-adapter path)
+web/                  dashboard, attack lab, QoreX console, owner console
+                      (static, no server, no stored key)
 docs/                 JUDGES.md, evidence, threat model, rubric map, submission copy,
                       cbom.json, DORA-REPORT.md, NIS2-REPORT.md, verification.json
 AI_USAGE.md           how this was built with AI (Best AI-Native Build entry)
@@ -183,6 +236,7 @@ python -m qoreguard.cli link
 python -m qoreguard.cli run
 python -m qoreguard.cli approve INV-1002    # one owner-approved exception
 python -m qoreguard.cli revoke              # and one transaction to switch it off
+python -m qoreguard.cli attack              # Q-Day: classical key tries a cap change — mined, reverts
 
 # 8. the other rails
 python scripts/onchain_features.py kem      # register the owner's ML-KEM-1024 key
@@ -211,6 +265,12 @@ python scripts/record_tests.py      # writes docs/verification.json (source dige
 
 ```bash
 bash scripts/local_integration.sh   # 18 checks against anvil, precompiles mocked
+```
+
+```bash
+npm install    # the three kits the browser surfaces and their Node tests use
+npm test       # 19 lab checks + 9 ML-DSA-87 cross-implementation checks
+               # + 14 wallet-adapter checks (structure, both signatures, live form)
 ```
 
 The Foundry tests etch stand-ins for the two precompiles at their real
@@ -244,17 +304,18 @@ that an approval for 0.5 QOR cannot pay 0.9 QOR.
 - The demo pays 0.1–0.7 QOR test amounts. Nothing here touches real funds.
 - The agent's planner is deterministic; the optional LLM annotation never
   changes an action (see `AI_USAGE.md`).
-- The owner signs admin messages from a script in this repo. `web/qorex.html`
-  shows the wallet half as far as the wallet goes: `@qorechain/qorex-types`
-  detects QoreX, `native.getKey` reads the account and its on-chain key status,
-  and `native.signArbitrary` is called — but **QoreX's current build refuses
-  `signArbitrary`** ("not yet supported" before any prompt; the kit types it as
-  `Promise<never>`), and the page reports that answer verbatim. What the page
-  *does* prove live is the verification half: a real hybrid signature over
-  exactly the bytes it displays (`demo/qorex-console.json`, made by
-  `scripts/qorex_console.py` in the wire format `qoresign.signMessage` produces)
-  verifies against the key the chain holds, and a changed byte does not. No
-  QoreX wallet was installed in the browser this was built in either.
+- The owner signs admin messages from this repo — either a script
+  (`python -m qoreguard.cli setup|caps|approve`) or the new owner console,
+  which builds the same message as a PQC hybrid transaction through
+  `@qorechain/wallet-adapter`. The console's key handling is tested in Node
+  (`scripts/test_owner_wallet.mjs`), not against an installed Keplr: no browser
+  wallet was available where this was built, so the page says so and the test
+  stands in the wallet with a cosmjs signer. `web/qorex.html` shows the QoreX
+  half as far as that wallet goes: `native.getKey` reads the account and its
+  on-chain key status, and `native.signArbitrary` is called — but **QoreX's
+  current build refuses `signArbitrary`** ("not yet supported" before any
+  prompt; the kit types it as `Promise<never>`), and the page reports that
+  answer verbatim.
 - The sealed invoices are published twice on purpose: the envelopes (which need
   the owner's ML-KEM secret key) and, for the demo only, their plaintext, so a
   reviewer can check that opening an envelope returns the same bytes.

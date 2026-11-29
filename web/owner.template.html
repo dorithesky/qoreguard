@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QoreGuard — the owner's console</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --panel:#161b22; --line:#30363d; --fg:#e6edf3; --muted:#8b949e; --teal:#3fb950; --warn:#d29922; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 32px 0 10px; }
+  p.lead { color: var(--muted); margin: 0 0 8px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin: 14px 0; }
+  code, pre, input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background:#0b0f14; border:1px solid var(--line); border-radius:8px; padding:12px; overflow:auto; font-size:12.5px; white-space:pre-wrap; word-break:break-word; }
+  input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background:#0b0f14; color:var(--fg); }
+  button { font: inherit; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line); background:#21262d; color:var(--fg); cursor:pointer; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .note { color: var(--muted); font-size: 13px; }
+  .warn { color: var(--warn); }
+  a { color: #58a6ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The owner's console</h1>
+  <p class="lead">One screen for the person the agent answers to: connect Keplr or Leap, and open the
+  scoped EVM window the agent spends inside — signed with the owner's ML-DSA-87 key, through
+  <code>@qorechain/wallet-adapter</code>. No server. No stored key.</p>
+
+  <section>
+    <h2>What is being authorised</h2>
+    <p id="bounds">…</p>
+    <p class="note">A window that never expires would be a permanent downgrade from post-quantum to
+    classical security, so the block count is part of the message. The same shape is recorded on chain
+    in <code>demo/guard.json</code> (<code>caps.window</code>).</p>
+  </section>
+
+  <section>
+    <h2>1. Connect the wallet</h2>
+    <div class="row"><button id="connect">Connect Keplr / Leap</button></div>
+    <p id="account" class="note">not connected</p>
+  </section>
+
+  <section>
+    <h2>2. The post-quantum half</h2>
+    <p class="note">The wallet signs the classical half. The ML-DSA-87 key cannot live in Keplr, so the
+    owner types their <strong>recovery code</strong> here: the page derives the key in this tab, uses it
+    for the one signature, and keeps nothing afterwards. It is never sent anywhere on its own.</p>
+    <label for="code" class="note">Recovery code (QRC1-…)</label>
+    <input id="code" type="password" autocomplete="off" spellcheck="false" placeholder="QRC1-…">
+    <div class="row"><button id="sign">Derive the key and sign the window</button><button id="broadcast" disabled>Broadcast</button></div>
+    <p id="status" class="note">idle</p>
+  </section>
+
+  <section>
+    <h2>The message, decoded from the transaction</h2>
+    <pre id="message">—</pre>
+    <h2>Broadcast result</h2>
+    <pre id="hash">—</pre>
+  </section>
+
+  <p class="note">This page is a reference surface, not a wallet. It never holds the classical key, never
+  stores the recovery code, and cannot sign anything the owner has not pressed to sign. The bundle in
+  <code>web/vendor/owner-wallet.js</code> is built from <code>web/owner/owner-console.js</code> by
+  <code>npm run build:owner</code>; <code>node scripts/test_owner_wallet.mjs</code> exercises the same
+  module and checks the ML-DSA-87 half and the classical half of the transaction it produces.</p>
+</main>
+
+<script id="qg-addresses" type="application/json">__ADDRESSES__</script>
+<script type="module" src="./vendor/owner-wallet.js"></script>
+</body>
+</html>

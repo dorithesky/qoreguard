@@ -308,6 +308,28 @@ def main() -> int:
 
     r.check("a forged ML-DSA-87 signature cannot raise the cap", forged_pq)
 
+    def qday_attempt() -> str:
+        """The Q-Day attack as a mined transaction, not a diagram."""
+        rec = guard.get("qday") or {}
+        expect(rec, "demo/guard.json holds no Q-Day attempt — run `python -m qoreguard.cli attack`")
+        receipt = evm.call("eth_getTransactionReceipt", [rec["tx"]])
+        expect(receipt is not None, f"no receipt for the Q-Day attempt {rec['tx']}")
+        expect(int(receipt["status"], 16) == 0, f"the Q-Day attempt settled with status {receipt['status']}")
+        expect((receipt.get("from") or "").lower() == rec["from"].lower(),
+               f"the attempt came from {receipt.get('from')}, not the owner's classical key")
+        gas = int(receipt["gasUsed"], 16)
+        expect(gas > 0, "the attempt used no gas — it was not executed")
+        cap = int(view(T.SEL_TREASURY_DAILY_CAP), 16)
+        expect(cap == mandate["treasury_daily_cap_uqor"], f"the treasury cap moved to {cap} after the attempt")
+        reason = revert_of(bytes.fromhex(rec["calldata"].removeprefix("0x")))
+        expect("BadPqcSignature" in reason, f"replaying the attempt gives {reason}")
+        return (
+            f"block {int(receipt['blockNumber'], 16)}: the owner's classical key submitted a cap change with a "
+            f"forged ML-DSA-87 signature — mined, {gas:,} gas spent, reverted {reason}, cap still {cap:,} uqor"
+        )
+
+    r.check("the Q-Day attempt is a mined transaction that changed nothing", qday_attempt)
+
     # ------------------------------------------------------------------ #
     # journal replay
     # ------------------------------------------------------------------ #
@@ -544,6 +566,47 @@ def main() -> int:
         return f"{sig} — a signature is verified, not counted"
 
     r.check("a one-byte PQ signature is refused", one_byte_signature)
+
+    # ------------------------------------------------------------------ #
+    # authenticated messaging — the invoice the vendor itself signed
+    # ------------------------------------------------------------------ #
+    def invoice_signatures() -> str:
+        """Each invoice carries an ed25519 signature by its vendor's own key.
+
+        Re-checked here, offline, against the key the mandate registers for that
+        vendor — so the payment memo can commit to a document whose author is
+        the vendor and not the agent, the owner or a prompt.
+        """
+        from dataclasses import replace
+
+        from qoreguard.planner import Mandate, verify_invoice
+
+        m = Mandate.load(str(ROOT / "demo" / "mandate.json"))
+        expect(m.invoices, "the mandate names no invoices")
+        refused = []
+        for inv in m.invoices:
+            vendor = m.vendor(inv.vendor)
+            expect(vendor is not None, f"{inv.id}: vendor {inv.vendor!r} is not in the mandate")
+            verified = verify_invoice(inv, vendor)
+            if inv.tamper_note:
+                expect(not verified, f"{inv.id} is recorded as tampered yet verifies")
+                refused.append(inv.id)
+            else:
+                expect(verified, f"{inv.id}: the vendor's ed25519 signature does not verify")
+        first = next(i for i in m.invoices if not i.tamper_note)
+        vendor = m.vendor(first.vendor)
+        expect(not verify_invoice(replace(first, amount_uqor=first.amount_uqor + 1), vendor),
+               "an invoice whose amount was raised verifies")
+        expect(not verify_invoice(replace(first, memo=first.memo + "."), vendor),
+               "an invoice whose memo was changed verifies")
+        other = next(v for v in m.vendors if v.invoice_pubkey != vendor.invoice_pubkey)
+        expect(not verify_invoice(first, other), "another vendor's key verifies this invoice")
+        return (
+            f"{len(m.invoices) - len(refused)} invoices verify offline against their vendor's registered key; "
+            f"{', '.join(refused)} is refused by that same check, and so is a changed amount, memo or key"
+        )
+
+    r.check("every invoice is signed by its vendor, and the tampered one is refused", invoice_signatures)
 
     # ------------------------------------------------------------------ #
     # the browser surfaces

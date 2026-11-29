@@ -166,6 +166,25 @@ def main() -> int:
         (WEB / out).write_text(text.replace("__QOREGUARD_DATA__", blob))
         written.append(out)
 
+    # The owner's console needs only the three addresses a SignDoc uses, so it
+    # carries its own small blob rather than the lab's full one.
+    addrs = json.loads((ROOT / "demo" / "addresses.json").read_text())
+    owner_blob = json.dumps(
+        {
+            "chain_id": addrs["chain_id"],
+            "rest": addrs["rest"],
+            "rpc": addrs.get("rpc", "https://rpc-testnet.qore.host"),
+            "contract": addrs["contract"],
+            "owner": addrs["owner"],
+        },
+        separators=(",", ":"),
+    )
+    text = (WEB / "owner.template.html").read_text()
+    if "__ADDRESSES__" not in text:
+        raise SystemExit("owner.template.html has no __ADDRESSES__ marker")
+    (WEB / "owner.html").write_text(text.replace("__ADDRESSES__", owner_blob))
+    written.append("owner.html")
+
     print(f"wrote {', '.join(written)} — {len(blob):,} bytes of embedded chain data")
     print(f"contract {data['contract']} · {len(data['functions'])} calls · {len(data['errors'])} error types")
     return 0

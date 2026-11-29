@@ -200,7 +200,7 @@ transaction is mined, the EVM execution reverts with `InvoiceAlreadyPaid`, and
 no value leaves the owner's account.
 
 Everything in this file is re-checked by `python verify.py` (read-only, no keys,
-45 checks): bytecode against the artifact, the policy, the spend ledger of both
+47 checks): bytecode against the artifact, the policy, the spend ledger of both
 deployments, every payment and refusal, the invoice settlement record and a live
 `eth_call` that the settled invoice is refused on both lanes, every receipt, the
 token balances, the approval, the archive digest, and that the dashboard prints

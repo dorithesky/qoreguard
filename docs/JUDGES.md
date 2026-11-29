@@ -23,7 +23,7 @@ classical key — the Q-Day scenario — changes nothing.
 python verify.py
 ```
 
-45 checks, no keys, nothing signed, ~60 seconds. It compares the deployed
+47 checks, no keys, nothing signed, ~60 seconds. It compares the deployed
 bytecode to the audited artifact, reads the policy and the spend ledger from the
 contract, re-fetches every payment and refusal from the chain, re-verifies the
 owner's SIWQ approval against the on-chain key, opens the sealed archive
@@ -52,10 +52,11 @@ exact contract source.
 | --- | --- | --- |
 | [web/lab.html](https://dorithesky.github.io/qoreguard/web/lab.html) | **Run all eight** | eight `eth_call`s, each refused by the deployed contract with its own error: `PerVendorTxCapExceeded`, `UnknownVendor`, `BadPqcSignature`, `ValueMismatch`, `StaleApprovalNonce`, `NotOwnerAccount`, `BadPqcSignature`, **`InvoiceAlreadyPaid`** |
 | web/lab.html | **Verify the recorded signature** | the owner's 215-byte message verifies in your browser against the ML-DSA-87 key the chain holds; **Verify a copy with one byte changed** is refused |
+| [web/owner.html](https://dorithesky.github.io/qoreguard/web/owner.html) | **Connect Keplr / Leap** | the owner's own console: Keplr (or Leap) signs the classical half, `@qorechain/wallet-adapter` adds the ML-DSA-87 extension, and the page shows the **400-block, 1-transaction, 0.1 QOR** bounds before anything is signed. Needs a browser wallet, so read the Node test (`scripts/test_owner_wallet.mjs`) if you have none |
 | [web/qorex.html](https://dorithesky.github.io/qoreguard/web/qorex.html) | **Verify the recorded owner signature** | `verifyMessageWithChain` from `@qorechain/qoresign/network`, over the key read from the `pqcKeyStatus` precompile |
 | web/qorex.html | **Connect QoreX** | detects QoreX with `@qorechain/qorex-types`, then `native.enable` + `native.getKey` reads your account and its on-chain ML-DSA-87 status. **Ask QoreX to sign** reports the wallet's own answer: today's build refuses `signArbitrary` before any prompt, and the page says so instead of hiding it |
 
-The pages hold no key and send no transaction, which is why they can only ask.
+The lab and QoreX pages hold no key and send no transaction, which is why they can only ask; the owner console signs only what its owner presses, with a key derived in the tab.
 
 ---
 
@@ -74,7 +75,7 @@ chain and both are checked.
 | 4 | Agent linked: `send`+`evm`, 0.6 QOR/tx, 1.5 QOR/day, two allowed functions | `A7769C4F…837049` |
 | 5 | 5 QOR payments settled (0.15 + 0.25 + 0.10 + 0.50 + 0.25) | `B662008D…`, `BA1A3BC0…`, `7AB753CF…`, `8C097EC8…`, `0C261DC9…` |
 | 6 | Refusals that are transactions, not claims | `9F1478CB…` (vendor per-tx), `6773B4BA…` (the chain's own per-tx limit), `41080E75…` (vendor daily cap) |
-| 7 | Owner's classical key alone tries to change the policy → reverted | `0xbae77f13…` |
+| 7 | **Q-Day**: the owner's classical key alone tries a cap change with a forged ML-DSA-87 signature → mined and reverted, cap unchanged (re-checked by `verify.py`, recorded in `demo/guard.json`) | `0x7958e2eb…` (block 10987003, 450,000 gas); earlier attempt `0xbae77f13…` |
 | 8 | **QoreSeal**: ML-KEM-1024 key registered, 1568 B, read back identical | `A32934FE…602E86C` |
 | 9 | **QoreSeal**: 10 signed invoices sealed; archive digest on chain | `33B776A0…538E22` |
 | 10 | **QoreSign**: SIWQ approval verified against the on-chain key, then paid above the vendor cap | `0C261DC9…163E6B` |
@@ -110,11 +111,11 @@ enforced by `x/abstractaccount`, outside every contract this project wrote.
 
 | Criterion (weight) | Look at |
 | --- | --- |
-| **Works as described (25%)** | `python verify.py` (45 checks); the **attack lab** and **QoreX console** above; the dashboard `web/index.html`; `demo/journal.jsonl` (every decision, including refusals); `docs/EVIDENCE.md` |
-| **QoreChain usage (25%)** | 4/4 Ship Weeks badges; features: hybrid ML-DSA-87 txs, authenticator lane + spending rules, scoped EVM windows, `pqcVerify`/`pqcKeyStatus` in Solidity, ML-KEM registry, native AMM swap, test-token settlement; kits: SDK, QoreSeal, QoreSign, QoreChain MCP, **QoreScan** (CBOM + DORA/NIS2), QoreX (wallet API + `verifyMessageWithChain`); **58 Foundry tests, 15 invariants, 100 % coverage, 22/22 mutants**; a daily GitHub Actions re-run with no secret |
-| **Post-quantum correctness (20%)** | `docs/THREAT-MODEL.md`; the `pqcVerify` gate in `contracts/src/QoreGuardTreasury.sol` (`_verifyOwnerSignature`); `SIWQ require_pq=True`; the Q-Day check transaction |
+| **Works as described (25%)** | `python verify.py` (47 checks); the **attack lab** and **QoreX console** above; the dashboard `web/index.html`; `demo/journal.jsonl` (every decision, including refusals); `docs/EVIDENCE.md` |
+| **QoreChain usage (25%)** | 4/4 Ship Weeks badges; features: hybrid ML-DSA-87 txs, authenticator lane + spending rules, scoped EVM windows, `pqcVerify`/`pqcKeyStatus` in Solidity, ML-KEM registry, native AMM swap, test-token settlement; kits: SDK, QoreSeal, QoreSign, QoreChain MCP, **QoreScan** (CBOM + DORA/NIS2), QoreX (wallet API + `verifyMessageWithChain`), **qorechain-pqc** (a second ML-DSA-87 implementation re-verifying the owner's signature), **wallet adapter** (Keplr/Leap policy change); **58 Foundry tests, 15 invariants, 100 % coverage, 22/22 mutants**; a daily GitHub Actions re-run with no secret |
+| **Post-quantum correctness (20%)** | `docs/THREAT-MODEL.md`; the `pqcVerify` gate in `contracts/src/QoreGuardTreasury.sol` (`_verifyOwnerSignature`); `SIWQ require_pq=True`; the Q-Day attack as a **mined** transaction (`0x7958e2eb…`), re-checked on every `verify.py` run and re-verified by a second ML-DSA-87 implementation |
 | **Originality (15%)** | two independent gates (chain rule *and* contract policy) with the owner's ML-DSA key as the only way through; the agent signs intents, the relayer pays fees, the owner's key never leaves home |
-| **Clarity & UX (15%)** | this file, `README.md`, `docs/RUBRIC.md`, the single-file chain-derived dashboard, the two static pages, the 2:28 video |
+| **Clarity & UX (15%)** | this file, `README.md`, `docs/RUBRIC.md`, the single-file chain-derived dashboard, the three static pages (lab, QoreX console, owner console), the 2:28 video |
 
 ---
 
