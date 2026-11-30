@@ -174,12 +174,12 @@ def main() -> int:
     admin_events = []
     for log in fetch_logs(evm, contract, EV_POLICY_UPDATED, from_block):
         action = bytes.fromhex(log["topics"][1][2:])
-        payload, nonce = abi_decode(["bytes32", "uint256"], bytes.fromhex(log["data"][2:]))
+        payload, event_nonce = abi_decode(["bytes32", "uint256"], bytes.fromhex(log["data"][2:]))
         admin_events.append(
             {
                 "tx": log["transactionHash"],
                 "action": "0x" + action.hex()[:12],
-                "nonce": nonce,
+                "nonce": event_nonce,
                 "block": int(log["blockNumber"], 16),
             }
         )
@@ -479,7 +479,7 @@ TEMPLATE = """<!doctype html>
     <div class="card"><div class="k">Settled invoices</div><div class="v">{settled_invoices} <small>one payment each</small></div></div>
     <div class="card"><div class="k">Payments</div><div class="v">{payment_count}</div></div>
     <div class="card"><div class="k">Sealed invoices</div><div class="v">{sealed_count} <small>ML-KEM-1024</small></div></div>
-    <div class="card"><div class="k">Approval nonce</div><div class="v">{nonce} <small>PQ-signed actions</small></div></div>
+    <div class="card"><div class="k">Approval nonce</div><div class="v">{nonce} <small>the chain's next approval nonce</small></div></div>
   </div>
 
   <h2>Beyond payments — the post-quantum rails</h2>
