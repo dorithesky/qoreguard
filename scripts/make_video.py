@@ -27,6 +27,10 @@ TEXT = (230, 237, 243)
 MUTED = (139, 152, 165)
 ACCENT = (88, 166, 255)
 OK = (63, 185, 80)
+
+#: The count verify.py prints on its last line, and the number the README quotes.
+#: Kept here as a constant so the slide and the script can be updated together.
+VERIFY_CHECKS = 47
 BAD = (248, 81, 73)
 PURPLE = (163, 113, 247)
 
@@ -294,7 +298,7 @@ def build_slides() -> list[Slide]:
         f"{k} {v[0]}/{v[1]}" for k, v in coverage.items()
     ), OK, "mono")
     s.say(f"scripts/mutate.py {mutation.get('killed','—')}/{mutation.get('total','—')} mutants killed", OK, "mono")
-    s.say("python verify.py  45 checks, read-only, no keys", OK, "mono")
+    s.say(f"python verify.py  {VERIFY_CHECKS} checks, read-only, no keys", OK, "mono")
     s.say("", style="gap")
     s.say(f"QoreScan CBOM     {algorithms} algorithms, CycloneDX 1.6 + DORA/NIS2", TEXT, "mono")
     s.say("", style="gap")
