@@ -2,7 +2,7 @@
 
 Assembled 2026-11-28 from `scripts/run_guard.py`, `scripts/run_p1.py`,
 `scripts/make_receipts.py` and `scripts/render_dashboard.py`, and re-checked by
-`python verify.py` (45 read-only checks). Network `qorechain-diana`, EVM chain id
+`python verify.py` (47 read-only checks). Network `qorechain-diana`, EVM chain id
 9800. Every hash below opens at https://explore.qore.network/tx/<hash> with the
 explorer switched to **Testnet**.
 

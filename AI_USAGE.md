@@ -60,7 +60,7 @@ holding the keys that matter.
 - `agent/qoreguard/`: configuration, chain wrapper, EVM client, ABI encoder,
   planner, agent, CLI, plus the three rails — `sealing.py` (QoreSeal),
   `approvals.py` (QoreSign/SIWQ) and `mcpread.py` (QoreChain MCP) (~1,700 lines).
-- `verify.py`: 45 read-only checks a judge can run without a key, including the two browser surfaces and the CBOM.
+- `verify.py`: 47 read-only checks a judge can run without a key, including the two browser surfaces and the CBOM.
 - The QoreX console was first written against `window.qorex.native.signArbitrary`
   on the assumption that a wallet can sign arbitrary bytes. The vendor's own
   `@qorechain/qorex-types` README says otherwise for the current build

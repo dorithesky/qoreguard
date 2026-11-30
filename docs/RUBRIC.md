@@ -18,7 +18,7 @@ page points each one at something a reviewer can check in under a minute.
 | The agent pays a stablecoin invoice itself | `MsgExecuteCosmos` of 500 fUSD, tx `3DAD3DF9…`; the vendor's account holds it |
 | Invoices are archived encrypted | 10 envelopes sealed to the owner's ML-KEM-1024 key, archive digest on chain (`33B776A0…`) |
 
-Reproduce: **`python verify.py`** (45 read-only checks against the live chain, no
+Reproduce: **`python verify.py`** (47 read-only checks against the live chain, no
 keys needed), `node scripts/test_web.mjs` (the lab page's own module: eight
 refusals and a signature verification), `scripts/local_integration.sh` (18
 checks, no network) and `python -m qoreguard.cli run`.
