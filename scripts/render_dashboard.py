@@ -344,12 +344,18 @@ def receipt_row(r: dict) -> str:
     ok = bool(r.get("matches_invoice"))
     cls = "ok" if ok else "bad"
     label = "agrees" if ok else "differs"
+
+    def denom(d: str | None) -> str | None:
+        # a native invoice is written in uqor and read in QOR; a token invoice
+        # keeps its own denom so amount_in prints it as fUSD, never as QOR
+        return None if not d or d == "uqor" else d
+
     return f"""
       <tr>
         <td class="mono">{r['invoice']}</td>
         <td>{r['vendor']}</td>
-        <td class="num">{r['invoice_amount']} {r['invoice_currency']}</td>
-        <td class="num">{r['paid_amount']} {r['paid_currency']}</td>
+        <td class="num">{amount_in(r['invoice_amount'], denom(r.get('invoice_denom')))}</td>
+        <td class="num">{amount_in(r['paid_amount'], denom(r.get('paid_denom')))}</td>
         <td>{r['lane']}</td>
         <td><span class="pill {cls}">{label}</span></td>
         <td class="mono"><a href="https://explore.qore.network/tx/{r['tx']}" target="_blank" rel="noreferrer">{str(r['tx'])[:14]}…</a></td>
