@@ -1,6 +1,6 @@
 # QoreGuard — a treasury agent whose limits are enforced by a post-quantum chain
 
-> **Name note.** This project is [`github.com/dorithesky/qoreguard`](https://github.com/dorithesky/qoreguard) — the QoreGuard entry at [`build.qorechain.io/ko/p/qoreguard`](https://build.qorechain.io/ko/p/qoreguard), contract `0x3e9f072f…20a4a` on `qorechain-diana`. The other two entries called QoreGuard (`/p/qoreguard-2`, `/p/qoreguard-quantum-pass`) share neither this repository nor this deployment.
+> **Name note.** This project is [`github.com/dorithesky/qoreguard`](https://github.com/dorithesky/qoreguard) — the QoreGuard entry at [`build.qorechain.io/ko/p/qoreguard`](https://build.qorechain.io/ko/p/qoreguard), contract `0x3e9f072f…20a4a` on `qorechain-diana`. Three other entries are also called QoreGuard (`/p/qoreguard-2`, `/p/qoreguard-3`, `/p/qoreguard-quantum-pass`); they share neither this repository nor this deployment.
 
 **Build Before Q-Day · Post-Quantum AI Agents · QoreChain testnet `qorechain-diana`** ·
 [`/p/qoreguard`](https://build.qorechain.io/p/qoreguard)
