@@ -1,5 +1,7 @@
 # QoreGuard — a treasury agent whose limits are enforced by a post-quantum chain
 
+> **Name note.** This project is [`github.com/dorithesky/qoreguard`](https://github.com/dorithesky/qoreguard) — the QoreGuard entry at [`build.qorechain.io/ko/p/qoreguard`](https://build.qorechain.io/ko/p/qoreguard), contract `0x3e9f072f…20a4a` on `qorechain-diana`. The other two entries called QoreGuard (`/p/qoreguard-2`, `/p/qoreguard-quantum-pass`) share neither this repository nor this deployment.
+
 **Build Before Q-Day · Post-Quantum AI Agents · QoreChain testnet `qorechain-diana`** ·
 [`/p/qoreguard`](https://build.qorechain.io/p/qoreguard)
 
@@ -29,13 +31,6 @@ signature with a *second, independent* implementation — the `qorechain-pqc` ki
 | **Transaction, value, duration and target limits** | the account's spending rule: ≤0.6 QOR per tx, ≤1.5 QOR per day, denoms `uqor` + `fUSD`, `allowed_evm_calls = pay(), payWithApproval()`; the windows add a **duration** in blocks (400 for the policy window, 600 for the payment run), a transaction count and a value budget | the rule on chain (`demo/guard.json` → `link.rule`); window fields on chain; `web/owner.html` shows the three bounds it signs before anything is signed |
 | **Smart-account spending rules** | the agent is an authenticator (a linked ed25519 key) with `send` + `evm` only: no deploy, no admin, no plain transfer, revocable in one transaction | `verify.py` — "the chain's rule names exactly the two functions the agent may call", plus the revoked-key refusal among the 9 mined refusals |
 | **Authenticated messaging** | every vendor invoice is ed25519-signed and verified **before** a transaction exists; each payment's on-chain memo commits to the agent's signed intent (`qg:v1:<sha256>`); the owner's over-cap approval is a **Sign-In-With-QoreChain** message verified with `verify_siwq(require_pq=True)` against the on-chain ML-DSA-87 key | `verify.py` — "every invoice is signed by its vendor, and the tampered one is refused" (INV-1008), "every journaled payment is on chain with its intent commitment", "the owner's Sign-In-With-QoreChain approval verifies"; `demo/p1.json` |
-
-> **Name note.** Three entries in this track are called QoreGuard. This is the
-> treasury agent in `dorithesky/qoreguard` (`/p/qoreguard`): the mined Q-Day
-> transaction above, 58 Foundry tests, 47 read-only checks, contract
-> `0x3e9f072f…20a4a`. The other two are `/p/qoreguard-2` and
-> `/p/qoreguard-quantum-pass`; they share neither this repository nor this
-> deployment.
 
 An AI agent pays an owner's recurring bills. It holds no funds and cannot raise
 its own limits: the chain enforces what it may spend and which contracts it may
